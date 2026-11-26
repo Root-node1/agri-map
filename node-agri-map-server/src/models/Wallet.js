@@ -2,10 +2,11 @@ const mongoose = require("mongoose");
 
 const walletSchema = new mongoose.Schema({
   walletId: { type: String, required: true, unique: true },
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-  cooperativeId: { type: mongoose.Schema.Types.ObjectId, ref: "Cooperative" },
+  // Django user ids may be integers, so ids are stored as strings throughout.
+  userId: { type: String, required: true, index: true },
+  cooperativeId: { type: String },
   balance: { type: Number, default: 0, min: 0 },
-  currency: { type: String, default: "USD" },
+  currency: { type: String, default: "KES" },
   isActive: { type: Boolean, default: true },
   blockchainAddress: { type: String, default: null },
   totalCredited: { type: Number, default: 0 },

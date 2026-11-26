@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 
 const UserContext = createContext()
 
@@ -24,14 +24,14 @@ export const UserProvider = ({ children }) => {
     }
   }, [user])
 
-  const completeOnboarding = (userData) => {
+  const completeOnboarding = useCallback((userData) => {
     setUser(userData)
-  }
+  }, [])
 
-  const resetUser = () => {
+  const resetUser = useCallback(() => {
     setUser(null)
     localStorage.removeItem('agrimap_user')
-  }
+  }, [])
 
   const value = {
     user,

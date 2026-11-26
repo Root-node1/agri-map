@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import PageHeader from '../../components/ui/PageHeader'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
-   import { walletAPI, paymentAPI } from '../../services/nodeApi'
+import { walletAPI, paymentAPI } from '../../services/api'
 import { demoWallet, demoTransactions } from '../../lib/demoData'
 
 const WalletDashboard = () => {
@@ -11,29 +12,46 @@ const WalletDashboard = () => {
   const [loading, setLoading] = useState(true)
   const [depositAmount, setDepositAmount] = useState('')
   const [showDeposit, setShowDeposit] = useState(false)
+  const [message, setMessage] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
 
-  useEffect(() => {
-    Promise.allSettled([walletAPI.getBalance(), walletAPI.getTransactions({ limit: 20 })])
+  const refreshWallet = useCallback(() => {
+    Promise.allSettled([walletAPI.getBalance(), walletAPI.getTransactions()])
       .then(([w, t]) => {
-        if (w.status === 'fulfilled') setWallet(w.value)
-        setTransactions(t.status === 'fulfilled' ? (t.value?.transactions || t.value || demoTransactions) : demoTransactions)
+        if (w.status === 'fulfilled') {
+          const data = w.value
+          setWallet({ ...data, balance: Number(data.balance_kes ?? data.balance ?? 0) })
+        }
+        setTransactions(t.status === 'fulfilled' ? (t.value || demoTransactions) : demoTransactions)
       })
       .finally(() => setLoading(false))
   }, [])
 
+  useEffect(() => {
+    refreshWallet()
+    if (searchParams.get('payment') === 'success') {
+      setMessage('Payment received. Your wallet has been refreshed.')
+      searchParams.delete('payment')
+      setSearchParams(searchParams, { replace: true })
+      // Allow the Paystack webhook a moment to settle before re-reading the wallet.
+      const timer = setTimeout(refreshWallet, 1500)
+      return () => clearTimeout(timer)
+    }
+  }, [refreshWallet, searchParams, setSearchParams])
+
   const handleDeposit = async () => {
     const amount = Number(depositAmount)
     if (!amount) return
+    setMessage('')
     try {
-      const payment = await paymentAPI.initiate({ amount, type: 'deposit', currency: 'KES' })
-      if (payment.authorizationUrl) window.open(payment.authorizationUrl, '_blank')
-      else {
-        await walletAPI.deposit({ amount })
-        setWallet((w) => ({ ...w, balance: w.balance + amount }))
+      const payment = await paymentAPI.initiate({ amount })
+      if (payment.authorization_url) {
+        window.location.assign(payment.authorization_url)
+        return
       }
-    } catch {
-      setWallet((w) => ({ ...w, balance: w.balance + amount }))
-      setTransactions((prev) => [{ id: Date.now(), type: 'deposit', amount, description: 'Demo deposit', date: new Date().toISOString().split('T')[0], status: 'completed' }, ...prev])
+      setMessage('Payment could not be started. Please try again.')
+    } catch (error) {
+      setMessage(error?.response?.data?.error || 'Could not start the payment.')
     }
     setShowDeposit(false)
     setDepositAmount('')
@@ -51,11 +69,13 @@ const WalletDashboard = () => {
         description="Manage your balance, deposits, and transaction history"
         actions={
           <>
-            <button className="btn-secondary" onClick={() => setShowDeposit(true)}>Deposit</button>
-            <button className="btn-primary">Withdraw</button>
+            <button type="button" className="btn-secondary" onClick={() => setShowDeposit(true)}>Deposit</button>
+            <button type="button" className="btn-primary" onClick={() => window.location.assign('/finance/loans/dashboard')}>Withdraw to M-PESA</button>
           </>
         }
       />
+
+      {message && <div role="status" className="mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-200 text-sm">{message}</div>}
 
       <div className="dashboard-grid dashboard-grid-3 mb-8">
         <div className="stat-card col-span-2 md:col-span-1">
@@ -68,8 +88,8 @@ const WalletDashboard = () => {
 
       <div className="frosted-panel">
         <div className="flex flex-wrap gap-2 mb-4">
-          {['all', 'deposit', 'withdraw', 'carbon_sale', 'subscription'].map((f) => (
-            <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1.5 rounded-full text-xs capitalize ${filter === f ? 'bg-emerald-500 text-white' : 'bg-white/5 text-slate-300'}`}>{f.replace('_', ' ')}</button>
+          {['all', 'credit', 'debit'].map((f) => (
+            <button key={f} type="button" onClick={() => setFilter(f)} aria-pressed={filter === f} className={`px-3 py-1.5 rounded-full text-xs capitalize ${filter === f ? 'bg-emerald-500 text-white' : 'bg-white/5 text-slate-300'}`}>{f}</button>
           ))}
         </div>
         <div className="overflow-x-auto">
@@ -78,8 +98,8 @@ const WalletDashboard = () => {
             <tbody>
               {filtered.map((tx) => (
                 <tr key={tx.id} className="border-b border-white/5 text-slate-300">
-                  <td className="py-3">{tx.date}</td>
-                  <td className="py-3">{tx.description}</td>
+                  <td className="py-3">{tx.date || (tx.createdAt ? new Date(tx.createdAt).toLocaleDateString() : '—')}</td>
+                  <td className="py-3">{tx.description || tx.category}</td>
                   <td className={`py-3 text-right font-medium ${tx.amount > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
                     {tx.amount > 0 ? '+' : ''}KES {Math.abs(tx.amount).toLocaleString()}
                   </td>

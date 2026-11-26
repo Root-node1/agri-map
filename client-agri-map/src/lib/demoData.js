@@ -106,15 +106,53 @@ export const demoSoilData = {
   ]
 }
 
-// Nutrient heatmap data - FIXED EXPORT
-export const nutrientHeatmap = {
-  nitrogen: { value: 0.62, status: 'optimal', color: '#10b981' },
-  phosphorus: { value: 0.48, status: 'moderate', color: '#f59e0b' },
-  potassium: { value: 0.55, status: 'optimal', color: '#10b981' },
-  ph: { value: 6.5, status: 'optimal', color: '#10b981' },
-  organicMatter: { value: 2.3, status: 'moderate', color: '#f59e0b' },
-  moisture: { value: 0.4, status: 'optimal', color: '#10b981' }
+// Nutrient heatmap zones for a field (keys match NutrientHeatmap metrics).
+export const nutrientHeatmap = (field = demoFields[0]) => {
+  const health = field.health || 75
+  return ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((zone, index) => {
+    const offset = ((index * 7) % 19) - 9
+    return {
+      zone,
+      n: Math.max(10, Math.min(95, health + offset)),
+      p: Math.max(10, Math.min(95, health - offset)),
+      k: Math.max(10, Math.min(95, health + Math.round(offset / 2))),
+      ph: 6.2 + index * 0.1,
+      moisture: Math.max(10, Math.min(95, health - Math.round(offset / 3))),
+    }
+  })
 }
+
+export const demoLoans = [
+  { id: 1, amount: 120000, purpose: 'Maize planting', status: 'active', remaining: 85000, interest: 12, nextPayment: '2026-07-15' },
+  { id: 2, amount: 45000, purpose: 'Irrigation pump', status: 'pending', interest: 12 },
+]
+
+export const demoCarbonCredits = [
+  { id: 1, field: 'Green Valley', amount: 2.5, price: 6500, status: 'available' },
+  { id: 2, field: 'Sunrise Farm', amount: 1.8, price: 6500, status: 'tokenized' },
+  { id: 3, field: 'Golden Fields', amount: 3.2, price: 6500, status: 'sold' },
+]
+
+export const demoWallet = { balance: 45750, pending: 0, currency: 'KES' }
+
+export const demoTransactions = [
+  { id: 1, date: '2026-05-12', description: 'Carbon sale', amount: 32500, status: 'completed', type: 'carbon_sale' },
+  { id: 2, date: '2026-04-20', description: 'Loan repayment', amount: -12500, status: 'completed', type: 'repayment' },
+]
+
+export const demoNdviTrend = [
+  { month: 'Jan', ndvi: 0.52, evi: 0.44 },
+  { month: 'Feb', ndvi: 0.58, evi: 0.49 },
+  { month: 'Mar', ndvi: 0.64, evi: 0.55 },
+  { month: 'Apr', ndvi: 0.71, evi: 0.61 },
+  { month: 'May', ndvi: 0.78, evi: 0.67 },
+]
+
+export const demoPlans = [
+  { id: 'free', name: 'Starter', price: 0, period: 'month', features: ['2 fields', 'Basic NDVI', 'Community support'], popular: false },
+  { id: 'pro', name: 'Farmer Pro', price: 1500, period: 'month', features: ['Unlimited fields', 'Satellite analysis', 'Carbon credits', 'Loan access'], popular: true },
+  { id: 'coop', name: 'Cooperative', price: 12000, period: 'month', features: ['Team dashboard', 'Bulk reports', 'API access'], popular: false },
+]
 
 // Crop predictions
 export const demoPredictions = [
@@ -144,5 +182,11 @@ export default {
   demoSoilData,
   nutrientHeatmap,
   demoPredictions,
-  demoCarbonData
+  demoCarbonData,
+  demoLoans,
+  demoCarbonCredits,
+  demoWallet,
+  demoTransactions,
+  demoNdviTrend,
+  demoPlans,
 }

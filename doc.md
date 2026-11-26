@@ -53,12 +53,12 @@ Handles:
 ### Django (Core AI API)
 
 * Dev: `http://localhost:8000/api`
-* Prod: `https://agrimap-django.onrender.com/api`
+* Prod: `https://agrimap-django-api.onrender.com/api`
 
 ### Node.js (Finance API)
 
 * Dev: `http://localhost:5000/api`
-* Prod: `https://agrimap-node.onrender.com/api`
+* Prod: `https://agrimap-node-api.onrender.com/api`
 
 ---
 

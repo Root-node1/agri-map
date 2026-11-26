@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { useUser } from '../../contexts/UserContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { FaUsers, FaChartBar, FaCog, FaSearch } from 'react-icons/fa'
 import { motion } from 'framer-motion'
-import axios from 'axios'
+import { authAPI } from '../../services/api'
 
 const AdminDashboard = () => {
-  const { user } = useUser()
+  const { user } = useAuth()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -16,10 +16,8 @@ const AdminDashboard = () => {
 
   const fetchUsers = async () => {
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_URL}/admin/users`, {
-        headers: { Authorization: `Bearer ${token}` }
-      })
-      setUsers(response.data)
+      const data = await authAPI.users()
+      setUsers(data)
     } catch (error) {
       console.error('Error fetching users:', error)
     } finally {

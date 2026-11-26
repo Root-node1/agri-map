@@ -1,8 +1,18 @@
-import React from 'react';
+import React from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import LoadingSpinner from '../ui/LoadingSpinner'
+import { useAuth } from '../../contexts/AuthContext'
 
 const ProtectedRoute = ({ children, requiredRole, requireFarmerProfile }) => {
-  // Authentication removed - all routes are now publicly accessible
-  return children;
-};
+  const { user, loading, isAuthenticated } = useAuth()
+  const location = useLocation()
 
-export default ProtectedRoute;
+  if (loading) return <LoadingSpinner fullScreen />
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (requiredRole && user?.role !== requiredRole) return <Navigate to="/dashboard" replace />
+  if (requireFarmerProfile && !user?.farmerProfile) return <Navigate to="/farmer/register" replace />
+
+  return children
+}
+
+export default ProtectedRoute

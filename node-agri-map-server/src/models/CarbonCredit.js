@@ -2,15 +2,16 @@ const mongoose = require("mongoose");
 
 const carbonCreditSchema = new mongoose.Schema({
   creditId: { type: String, required: true, unique: true },
-  cooperativeId: { type: mongoose.Schema.Types.ObjectId, ref: "Cooperative", required: true },
+  userId: { type: String, required: true, index: true },
+  cooperativeId: { type: String },
   fieldId: { type: String, required: true },
   amount: { type: Number, required: true, min: 0 },
   amountInTons: { type: Number, required: true, min: 0 },
-  methodology: { type: String, required: true },
+  methodology: { type: String, default: "NDVI-based estimation" },
   verificationStatus: { type: String, enum: ["pending", "verified", "rejected"], default: "pending" },
   verificationDate: { type: Date, default: null },
   verificationReport: { type: String, default: null },
-  confidenceScore: { type: Number, min: 0, max: 1, required: true },
+  confidenceScore: { type: Number, min: 0, max: 1, default: 0.87 },
   tokenized: { type: Boolean, default: false },
   tokenId: { type: String, default: null },
   blockchainTxHash: { type: String, default: null },
@@ -18,7 +19,7 @@ const carbonCreditSchema = new mongoose.Schema({
   pricePerTon: { type: Number, default: 0 },
   totalValue: { type: Number, default: 0 },
   soldTo: {
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    userId: { type: String },
     date: Date,
     amount: Number
   },

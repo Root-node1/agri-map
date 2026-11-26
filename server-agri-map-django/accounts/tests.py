@@ -1,4 +1,8 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
+
+from farmers.models import Cooperative, CooperativeMember, Farmer
 
 
 class HealthTest(TestCase):
@@ -120,3 +124,43 @@ class EmailAuthTest(TestCase):
         self.client.force_login(user)
         resp = self.client.get('/api/auth/users/')
         self.assertEqual(resp.status_code, 403)
+
+
+class JwtClaimsTest(TestCase):
+    """Node verifies these claims with the shared SECRET_KEY (HS256)."""
+
+    def assert_claims(self, token, user, cooperative_ids):
+        self.assertEqual(token['user_id'], user.pk)
+        self.assertIsInstance(token['user_id'], int)
+        self.assertEqual(token['email'], user.email)
+        self.assertEqual(token['role'], 'farmer')
+        self.assertEqual(token['cooperative_ids'], cooperative_ids)
+        self.assertTrue(all(isinstance(pk, int) for pk in token['cooperative_ids']))
+
+    def test_claims_on_register_login_and_refreshed_tokens(self):
+        register = self.client.post('/api/auth/register/', {
+            'name': 'Claim User', 'email': 'claims@e.com', 'password': 'longpass123',
+            'role': 'farmer',
+        }, content_type='application/json')
+        self.assertEqual(register.status_code, 201)
+        user = get_user_model().objects.get(email='claims@e.com')
+        self.assert_claims(AccessToken(register.json()['access']), user, [])
+        self.assert_claims(RefreshToken(register.json()['refresh']), user, [])
+
+        coop = Cooperative.objects.create(name='Claims Coop', created_by=user)
+        CooperativeMember.objects.create(
+            cooperative=coop, farmer=Farmer.objects.create(user=user),
+        )
+        login = self.client.post('/api/auth/login/', {
+            'email': 'claims@e.com', 'password': 'longpass123',
+        }, content_type='application/json')
+        self.assertEqual(login.status_code, 200)
+        self.assert_claims(AccessToken(login.json()['access']), user, [coop.pk])
+        self.assert_claims(RefreshToken(login.json()['refresh']), user, [coop.pk])
+
+        refreshed = self.client.post('/api/auth/refresh/', {
+            'refresh': login.json()['refresh'],
+        }, content_type='application/json')
+        self.assertEqual(refreshed.status_code, 200)
+        self.assert_claims(AccessToken(refreshed.json()['access']), user, [coop.pk])
+        self.assert_claims(RefreshToken(refreshed.json()['refresh']), user, [coop.pk])

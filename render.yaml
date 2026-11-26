@@ -3,40 +3,46 @@ databases:
     plan: free
 
 services:
-  # Node.js Backend API (finance/monetization)
+  # Node.js finance API
   - type: web
     name: agrimap-node-api
     runtime: node
     plan: free
-    buildCommand: cd node-agri-map-server && npm install --legacy-peer-deps
-    startCommand: cd node-agri-map-server && npm start
+    rootDir: node-agri-map-server
+    buildCommand: npm install --legacy-peer-deps
+    startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 3000
+        value: 5000
       - key: MONGODB_URI
         sync: false
+      - key: REDIS_URL
+        sync: false
+      # Must be EXACTLY the Django service's SECRET_KEY (HS256 JWT verification).
       - key: JWT_SECRET
         sync: false
-      - key: JWT_EXPIRE
-        value: 7d
-      - key: JWT_REFRESH_EXPIRE
-        value: 30d
       - key: DJANGO_API_URL
+        value: https://agrimap-django-api.onrender.com/api
+      - key: CARBON_PRICE_PER_TON_USD
+        value: "50"
+      - key: OPEN_EXCHANGE_RATES_APP_ID
         sync: false
-      - key: DJANGO_API_KEY
+      - key: FALLBACK_USD_TO_KES_RATE
+        value: "130.00"
+      - key: PAYSTACK_SECRET_KEY
         sync: false
       - key: WEBHOOK_BASE_URL
         value: https://agrimap-node-api.onrender.com/api/webhooks
       - key: CORS_ORIGIN
-        value: https://agrimap-client.onrender.com,https://agrimap-django-api.onrender.com,http://localhost:3000
+        value: https://agrimap-client.onrender.com,https://agri-map-one.vercel.app,https://agri-map-jade.vercel.app
       - key: LOG_LEVEL
         value: info
 
-  # Django Backend API (AI/geospatial — source of truth)
+  # Django geospatial / AI API — source of truth for auth
   - type: web
     name: agrimap-django-api
     runtime: python
@@ -51,13 +57,47 @@ services:
         value: 3.11.0
       - key: DJANGO_SETTINGS_MODULE
         value: server_agri_map_django.settings.production
+      # Set the SAME value as the Node service's JWT_SECRET.
       - key: SECRET_KEY
-        generateValue: true
+        sync: false
       - key: DATABASE_URL
         fromDatabase:
           name: agrimap-postgres
           property: connectionString
+      - key: REDIS_URL
+        sync: false
       - key: ALLOWED_HOSTS
         value: agrimap-django-api.onrender.com
       - key: CORS_ALLOWED_ORIGINS
-        value: https://agri-map-one.vercel.app
+        value: https://agrimap-client.onrender.com,https://agri-map-one.vercel.app,https://agri-map-jade.vercel.app
+      - key: DEBUG
+        value: "False"
+      - key: JWT_ACCESS_MINUTES
+        value: "60"
+      - key: JWT_REFRESH_DAYS
+        value: "7"
+      - key: SENTINEL_CLIENT_ID
+        sync: false
+      - key: SENTINEL_CLIENT_SECRET
+        sync: false
+
+  # React client
+  - type: web
+    name: agrimap-client
+    runtime: static
+    plan: free
+    rootDir: client-agri-map
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    autoDeploy: true
+    envVars:
+      - key: VITE_DJANGO_API_URL
+        value: https://agrimap-django-api.onrender.com/api
+      - key: VITE_NODE_API_URL
+        value: https://agrimap-node-api.onrender.com/api
+      - key: VITE_PAYSTACK_PUBLIC_KEY
+        sync: false

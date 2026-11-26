@@ -1,5 +1,4 @@
 const Subscription = require('../models/Subscription');
-const User = require('../models/User');
 const { generateAPIKey } = require('../config/jwt');
 const ApiError = require('../utils/ApiError');
 const ApiResponse = require('../utils/ApiResponse');
@@ -181,7 +180,7 @@ exports.getSubscription = async (req, res, next) => {
     const subscription = await Subscription.findOne({ 
       userId: req.userId,
       status: 'active'
-    }).populate('userId', 'email firstName lastName');
+    });
     
     if (!subscription) {
       throw new ApiError(404, 'No active subscription found');

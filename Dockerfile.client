@@ -13,7 +13,7 @@ RUN npm install --legacy-peer-deps
 COPY client-agri-map/ .
 
 # Build the app
-RUN npm run build || echo "Build skipped"
+RUN npm run build
 
 # Production server
 FROM nginx:stable-alpine

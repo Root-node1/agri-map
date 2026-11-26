@@ -1,6 +1,6 @@
 import logging
 import time
-from datetime import date
+from datetime import date, datetime
 
 from decouple import config
 from django.utils import timezone
@@ -82,6 +82,22 @@ def fetch_satellite_data(*, field, start_date, end_date):
         return _stub_fetch(field)
 
 
+def _scene_date(scene):
+    """Catalog acquisition date (properties.datetime / date), today only as fallback."""
+    props = scene.get('properties') or {}
+    raw = props.get('datetime') or props.get('date') or scene.get('datetime') or scene.get('date')
+    if isinstance(raw, datetime):
+        return raw.date()
+    if isinstance(raw, date):
+        return raw
+    if raw:
+        try:
+            return date.fromisoformat(str(raw)[:10])
+        except (TypeError, ValueError):
+            logger.warning('Unparseable scene date %r; using today', raw)
+    return date.today()
+
+
 def _real_fetch(field, start_date, end_date):
     from sentinelhub import MimeType, SentinelHubCatalog, SentinelHubRequest
 
@@ -147,7 +163,7 @@ def _real_fetch(field, start_date, end_date):
     b08 = float(np.mean(data[:, :, 3]))
 
     return {
-        'date': date.today(),
+        'date': _scene_date(best),
         'source_url': f'https://www.sentinel-hub.com/explore/sentinel-image/{scene_id}',
         'cloud_cover': round(float(cloud_cover), 2),
         'bands': {'B02': round(b02, 4), 'B03': round(b03, 4), 'B04': round(b04, 4), 'B08': round(b08, 4)},

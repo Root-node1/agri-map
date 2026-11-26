@@ -15,7 +15,7 @@ COPY node-agri-map-server/ .
 RUN mkdir -p logs
 
 # Expose port
-EXPOSE 3000
+EXPOSE 5000
 
 # Start the application
 CMD ["npm", "start"]

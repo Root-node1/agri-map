@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { FaBars, FaTimes, FaSeedling, FaMapMarkedAlt, FaChartPie, FaUsers } from 'react-icons/fa'
 import { useUser } from '../../contexts/UserContext'
+import { useAuth } from '../../contexts/AuthContext'
 
 const LINKS = [
   { to: '/fields', label: 'Fields', icon: FaMapMarkedAlt },
@@ -17,12 +18,13 @@ const initials = (name = '') =>
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const { user, resetUser } = useUser()
+  const { user } = useUser()
+  const { logout } = useAuth()
   const { pathname } = useLocation()
 
-  const handleReset = () => {
-    resetUser()
-    window.location.href = '/'
+  const handleReset = async () => {
+    await logout()
+    window.location.assign('/login')
   }
 
   // close the mobile menu after navigating

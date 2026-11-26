@@ -5,6 +5,7 @@ from rest_framework import serializers, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from analysis.models import VegetationIndex
 from fields.models import Field
 from server_agri_map_django.caching import bump_user_viewcache, cached_get_view
 from server_agri_map_django.permissions import owned_or_shared_field_or_404
@@ -16,6 +17,29 @@ def _visible_fields(user):
     """Fields the requester may see (own + cooperative-shared)."""
     from fields.views import apply_cooperative_sharing
     return apply_cooperative_sharing(Field.objects.all(), user)
+
+
+def calculate_from_vegetation(field):
+    """Derive and persist carbon from NDVI (fallback EVI) indices.
+
+    biomass proxy = max(mean index, 0) * area_ha (default 1.0) * 10 tons/ha;
+    carbon_tons = biomass * 0.47; confidence = min(0.9, 0.5 + 0.05 * n).
+    Returns None when no usable index exists (caller keeps its 404 envelope).
+    """
+    indices = list(VegetationIndex.objects.filter(field=field).values_list('ndvi', 'evi'))
+    values = [ndvi if ndvi is not None else evi for ndvi, evi in indices]
+    values = [value for value in values if value is not None]
+    if not values:
+        return None
+    mean_index = sum(values) / len(values)
+    area_ha = field.area_ha if field.area_ha is not None else 1.0
+    carbon_tons = max(mean_index, 0) * area_ha * 10 * 0.47
+    return CarbonSequestration.objects.create(
+        field=field,
+        carbon_tons=carbon_tons,
+        confidence_score=min(0.9, 0.5 + 0.05 * len(indices)),
+        methodology='ndvi_based',
+    )
 
 
 @extend_schema(summary='Carbon stats', responses={200: CarbonResponseSerializer})
@@ -70,6 +94,10 @@ class CarbonDetailView(APIView):
         field = owned_or_shared_field_or_404(request.user, field_id)
 
         record = CarbonSequestration.objects.filter(field=field).first()
+        if record is None:
+            record = calculate_from_vegetation(field)
+            if record is not None:
+                bump_user_viewcache(request.user)
         if record is None:
             return Response(
                 {'error': 'No carbon data for this field',

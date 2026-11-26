@@ -178,7 +178,7 @@ const FieldDetail = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="frosted-panel">
               <h3 className="text-lg font-semibold text-white mb-4">Nutrient Heatmap</h3>
-              <NutrientHeatmap data={nutrientHeatmap} />
+              <NutrientHeatmap data={nutrientHeatmap(field)} />
             </div>
             <div className="frosted-panel">
               <h3 className="text-lg font-semibold text-white mb-4">Soil Details</h3>

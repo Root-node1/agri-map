@@ -4,21 +4,40 @@ services:
       context: .
       dockerfile: Dockerfile.client
     ports:
-      - "4173:4173"
+      - "4173:80"
     environment:
-      - NODE_ENV=development
+      - NODE_ENV=production
 
   node-backend:
     build:
       context: .
       dockerfile: Dockerfile.node
     ports:
-      - "3001:3001"
+      - "5000:5000"
     environment:
       - NODE_ENV=development
-      - PORT=3001                   # ← add this
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongodb:27017/agrimap
+      - DJANGO_API_URL=http://django-backend:8000/api
+      - JWT_SECRET=local-dev-shared-secret
+      - REDIS_URL=redis://redis:6379/0
+      - CORS_ORIGIN=http://localhost:4173
     depends_on:
-      - client
+      - mongodb
+      - redis
+      - django-backend
+
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
 
   postgres:
     image: postgis/postgis:16-3.4
@@ -42,20 +61,24 @@ services:
       context: .
       dockerfile: Dockerfile.django
     ports:
-      - "8002:8002"
+      - "8000:8000"
     env_file:
       - server-agri-map-django/.env
     environment:
       - DJANGO_SETTINGS_MODULE=server_agri_map_django.settings.local
       - DATABASE_URL=postgres://postgres:postgres@postgres:5432/agrimap
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=local-dev-shared-secret
+      - CORS_ALLOWED_ORIGINS=http://localhost:4173
     command: >
       sh -c "python manage.py migrate --noinput &&
-             python manage.py runserver 0.0.0.0:8002"
+             python manage.py runserver 0.0.0.0:8000"
     depends_on:
       postgres:
         condition: service_healthy
-      node-backend:
+      redis:
         condition: service_started
 
 volumes:
   pgdata:
+  mongodata:

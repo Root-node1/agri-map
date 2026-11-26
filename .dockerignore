@@ -25,6 +25,3 @@ build/
 # Django
 staticfiles/
 media/
-
-# ML
-*.joblib

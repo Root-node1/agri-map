@@ -15,8 +15,7 @@ WORKDIR /app
 
 # Copy requirements and install
 COPY server-agri-map-django/requirements.txt ./
-RUN pip install --no-cache-dir --default-timeout=180 -r requirements.txt || \
-    pip install --no-cache-dir Django==4.2.0 djangorestframework==3.14.0 django-cors-headers
+RUN pip install --no-cache-dir --default-timeout=180 -r requirements.txt django-cors-headers
 
 # Copy application code
 COPY server-agri-map-django/ .

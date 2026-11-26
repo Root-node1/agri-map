@@ -9,7 +9,6 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenBlacklistView, TokenRefreshView
 
 from .serializers import (
@@ -22,13 +21,14 @@ from .serializers import (
     get_role_for_user,
     needs_farmer_profile,
 )
+from .tokens import AgriRefreshToken
 
 User = get_user_model()
 token_generator = PasswordResetTokenGenerator()
 
 
 def build_auth_response(user):
-    refresh = RefreshToken.for_user(user)
+    refresh = AgriRefreshToken.for_user(user)
     return {
         'user': UserSerializer(user).data,
         'access': str(refresh.access_token),

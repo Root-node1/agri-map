@@ -2,11 +2,13 @@ const mongoose = require("mongoose");
 
 const paymentSchema = new mongoose.Schema({
   paymentId: { type: String, required: true, unique: true },
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-  cooperativeId: { type: mongoose.Schema.Types.ObjectId, ref: "Cooperative" },
+  userId: { type: String, required: true, index: true },
+  loanId: { type: String },
+  reference: { type: String, index: true },
+  cooperativeId: { type: String },
   amount: { type: Number, required: true, min: 0 },
-  currency: { type: String, default: "USD" },
-  paymentMethod: { type: String, enum: ["card", "bank_transfer", "mpesa", "blockchain", "wallet"], required: true },
+  currency: { type: String, default: "KES" },
+  paymentMethod: { type: String, enum: ["card", "mobile_money", "bank_transfer", "mpesa", "blockchain", "wallet"], required: true },
   paymentType: { type: String, enum: ["loan_disbursement", "loan_repayment", "carbon_credit_purchase", "carbon_credit_payout", "deposit", "withdrawal", "fee"], required: true },
   status: { type: String, enum: ["pending", "processing", "completed", "failed", "cancelled", "refunded"], default: "pending" },
   gatewayResponse: {

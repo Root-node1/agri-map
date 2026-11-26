@@ -180,6 +180,8 @@ ML_ASSETS_DIR = BASE_DIR / 'ml' / 'model_assets'
 
 from datetime import timedelta
 
+# SimpleJWT 5.x removed TOKEN_CLASS: auth views use accounts.tokens.AgriRefreshToken
+# directly, and its custom claims survive refresh rotation automatically.
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=config('JWT_ACCESS_MINUTES', default=60, cast=int)),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=config('JWT_REFRESH_DAYS', default=7, cast=int)),

@@ -1,8 +1,6 @@
 import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { GoogleLogin } from '@react-oauth/google'
-import { FaFacebook, FaApple } from 'react-icons/fa'
 import { FiMail, FiLock, FiAlertCircle, FiEye, FiEyeOff, FiLoader } from 'react-icons/fi'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useHeroReveal } from '../../lib/motion'
@@ -10,12 +8,12 @@ import { useHeroReveal } from '../../lib/motion'
 const Login = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login, googleLogin } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const reveal = useHeroReveal()
 
   const handleSubmit = async (e) => {
@@ -26,32 +24,15 @@ const Login = () => {
     try {
       const result = await login(email, password)
       if (result.success) {
-        navigate('/dashboard')
+        navigate(location.state?.from || '/dashboard', { replace: true })
       } else {
         setError(result.error || 'Login failed')
       }
-    } catch (err) {
+    } catch {
       setError('An unexpected error occurred')
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleGoogleSuccess = async (credentialResponse) => {
-    try {
-      const result = await googleLogin(credentialResponse.credential)
-      if (result.success) {
-        navigate('/dashboard')
-      } else {
-        setError('Google login failed')
-      }
-    } catch (err) {
-      setError('Google login error')
-    }
-  }
-
-  const handleGoogleError = () => {
-    setError('Google login failed. Please try again.')
   }
 
   return (
@@ -157,16 +138,7 @@ const Login = () => {
               </div>
             </motion.div>
 
-            <motion.div variants={reveal.item} className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-300 transition-colors">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded border-white/10 bg-white/5 focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:outline-none"
-                />
-                Remember me
-              </label>
+            <motion.div variants={reveal.item} className="flex justify-end">
               <Link
                 to="/forgot-password"
                 className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors rounded agrimap-focus"
@@ -194,43 +166,6 @@ const Login = () => {
               </motion.button>
             </motion.div>
           </motion.form>
-
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/10"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-slate-900 text-slate-400">Or continue with</span>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={handleGoogleError}
-              theme="filled_black"
-              shape="pill"
-              width="100%"
-              text="continue_with"
-              locale="en"
-            />
-
-            <button
-              type="button"
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border-white/10 hover:border-white/20 transition-colors duration-200 agrimap-focus"
-            >
-              <FaFacebook className="text-blue-400" aria-hidden="true" />
-              <span className="text-sm text-white">Continue with Facebook</span>
-            </button>
-
-            <button
-              type="button"
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border-white/10 hover:border-white/20 transition-colors duration-200 agrimap-focus"
-            >
-              <FaApple className="text-white" aria-hidden="true" />
-              <span className="text-sm text-white">Continue with Apple</span>
-            </button>
-          </div>
 
           <p className="text-center text-slate-400 mt-6">
             Don't have an account?{' '}

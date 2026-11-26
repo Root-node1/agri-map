@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
+from django.urls import reverse
 
 from .models import Cooperative, CooperativeMember, Farmer
 
@@ -208,3 +209,32 @@ class CooperativeMemberTest(TestCase):
             content_type='application/json',
         )
         self.assertEqual(resp.status_code, 403)
+
+
+class CooperativeAliasTest(TestCase):
+    """doc.md v2 paths must reach the same views as /api/farmers/cooperatives/."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = make_user('aliasuser')
+        self.client.force_login(self.user)
+
+    def test_list_create_detail_on_both_paths(self):
+        for prefix in ('/api/cooperatives/', '/api/farmers/cooperatives/'):
+            resp = self.client.get(prefix)
+            self.assertEqual(resp.status_code, 200)
+            created = self.client.post(prefix, {'name': f'Coop {prefix}'},
+                                       content_type='application/json')
+            self.assertEqual(created.status_code, 201)
+            detail = self.client.get(f"{prefix}{created.json()['id']}/")
+            self.assertEqual(detail.status_code, 200)
+            self.assertEqual(detail.json()['name'], f'Coop {prefix}')
+
+    def test_reverse_names_stay_distinct(self):
+        self.assertEqual(reverse('cooperative-list-alias'), '/api/cooperatives/')
+        self.assertEqual(reverse('cooperative-list'), '/api/farmers/cooperatives/')
+        coop = Cooperative.objects.create(name='Alias', created_by=self.user)
+        self.assertEqual(reverse('cooperative-detail-alias', args=[coop.pk]),
+                         f'/api/cooperatives/{coop.pk}/')
+        self.assertEqual(reverse('cooperative-detail', args=[coop.pk]),
+                         f'/api/farmers/cooperatives/{coop.pk}/')

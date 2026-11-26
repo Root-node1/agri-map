@@ -2,12 +2,13 @@ const mongoose = require("mongoose");
 
 const loanSchema = new mongoose.Schema({
   loanId: { type: String, required: true, unique: true },
-  cooperativeId: { type: mongoose.Schema.Types.ObjectId, ref: "Cooperative", required: true },
+  userId: { type: String, required: true, index: true },
+  cooperativeId: { type: String },
   amount: { type: Number, required: true, min: 0 },
-  purpose: { type: String, required: true, enum: ["irrigation_upgrade", "seeds_fertilizers", "farm_equipment", "land_acquisition", "training_extension", "processing_facility", "storage_infrastructure", "renewable_energy", "carbon_credits", "working_capital", "others"] },
+  purpose: { type: String, required: true },
   purposeDescription: { type: String, trim: true },
-  interestRate: { type: Number, required: true, min: 0 },
-  tenureMonths: { type: Number, required: true, min: 1, max: 60 },
+  interestRate: { type: Number, required: true, min: 0, default: 0 },
+  tenureMonths: { type: Number, required: true, min: 1, max: 60, default: 12 },
   repaymentSchedule: { type: String, enum: ["weekly", "monthly", "quarterly"], default: "monthly" },
   status: { type: String, enum: ["pending", "under_review", "approved", "rejected", "disbursed", "active", "completed", "defaulted"], default: "pending" },
   disbursementDate: { type: Date, default: null },

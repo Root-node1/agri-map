@@ -68,9 +68,8 @@ export function useDashboard() {
   }, [t]);
 
   useEffect(() => {
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  load();
-}, [load]);
+    load();
+  }, [load]);
 
   return { ...state, reload: load };
 }

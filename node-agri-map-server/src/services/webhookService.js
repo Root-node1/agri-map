@@ -218,8 +218,9 @@ class WebhookService {
 const webhookService = new WebhookService();
 
 // Process retry queue every minute
-setInterval(() => {
+const retryTimer = setInterval(() => {
   webhookService.processRetryQueue();
 }, 60000);
+retryTimer.unref();
 
 module.exports = { webhookService };

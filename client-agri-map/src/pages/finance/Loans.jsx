@@ -2,14 +2,15 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import PageHeader from '../../components/ui/PageHeader'
 import LoadingSpinner from '../../components/ui/LoadingSpinner'
-import { loanAPI } from '../../services/api'
+import { loanAPI, cooperativeAPI } from '../../services/api'
 import { demoLoans } from '../../lib/demoData'
 
 const Loans = () => {
   const [loans, setLoans] = useState([])
+  const [cooperatives, setCooperatives] = useState([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ amount: '', purpose: '', term: 12 })
+  const [form, setForm] = useState({ amount: '', purpose: '', cooperative_id: '', term: 12 })
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -18,6 +19,7 @@ const Loans = () => {
       .then((data) => setLoans(data?.loans || data || demoLoans))
       .catch(() => setLoans(demoLoans))
       .finally(() => setLoading(false))
+    cooperativeAPI.getAll().then(setCooperatives).catch(() => setCooperatives([]))
   }, [])
 
   const apply = async (e) => {
@@ -25,14 +27,16 @@ const Loans = () => {
     setSubmitting(true)
     setMessage('')
     try {
-      await loanAPI.apply(form)
+      const created = await loanAPI.apply({
+        cooperative_id: Number(form.cooperative_id),
+        amount: Number(form.amount),
+        purpose: form.purpose,
+      })
       setMessage('Application submitted successfully!')
-      setLoans((prev) => [...prev, { ...form, id: Date.now(), status: 'pending', amount: Number(form.amount) }])
+      setLoans((prev) => [created, ...prev])
       setShowForm(false)
-    } catch {
-      setMessage('Application submitted (demo mode).')
-      setLoans((prev) => [...prev, { ...form, id: Date.now(), status: 'pending', amount: Number(form.amount) }])
-      setShowForm(false)
+    } catch (error) {
+      setMessage(error?.response?.data?.error || 'Could not submit the application. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -53,7 +57,7 @@ const Loans = () => {
 
       <div className="space-y-4">
         {loans.map((loan) => (
-          <div key={loan.id} className="frosted-panel flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div key={loan.id || loan._id} className="frosted-panel flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h3 className="text-lg font-semibold text-white">KES {Number(loan.amount).toLocaleString()}</h3>
               <p className="text-sm text-slate-400">{loan.purpose}</p>
@@ -74,6 +78,21 @@ const Loans = () => {
           <div className="modal-content glass" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl font-bold text-white mb-4">Loan Application</h2>
             <form onSubmit={apply} className="space-y-4">
+              <div>
+                <label htmlFor="cooperative" className="block text-sm text-slate-300 mb-1">Cooperative</label>
+                <select
+                  id="cooperative"
+                  required
+                  value={form.cooperative_id}
+                  onChange={(e) => setForm({ ...form, cooperative_id: e.target.value })}
+                  className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white outline-none focus:ring-2 focus:ring-emerald-400"
+                >
+                  <option value="">Select a cooperative</option>
+                  {cooperatives.map((coop) => (
+                    <option key={coop.id} value={coop.id}>{coop.name}</option>
+                  ))}
+                </select>
+              </div>
               <div>
                 <label htmlFor="amount" className="block text-sm text-slate-300 mb-1">Amount (KES)</label>
                 <input id="amount" type="number" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white outline-none focus:ring-2 focus:ring-emerald-400" />

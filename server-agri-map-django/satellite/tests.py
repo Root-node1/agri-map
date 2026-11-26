@@ -1,8 +1,15 @@
+import os
+from datetime import date
+from unittest.mock import patch
+
+import numpy as np
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
 
 from fields.models import Field
+from satellite import services
+from satellite.models import SatelliteImage
 
 User = get_user_model()
 
@@ -99,3 +106,40 @@ class SatelliteTest(TestCase):
     def test_job_detail_missing(self):
         resp = self.client.get('/api/satellite/jobs/9999/')
         self.assertEqual(resp.status_code, 404)
+
+
+class SatelliteSceneDateTest(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user('scenedate', 'sd@e.com', 'pass')
+        self.field = Field.objects.create(
+            user=self.user, name='Scene Field',
+            geometry={'type': 'Point', 'coordinates': [0, 0]},
+        )
+        self.client.force_login(self.user)
+
+    def test_scene_date_fallbacks(self):
+        self.assertEqual(
+            services._scene_date({'properties': {'date': '2026-04-01T10:00:00Z'}}),
+            date(2026, 4, 1),
+        )
+        self.assertEqual(services._scene_date({}), date.today())
+
+    @patch('sentinelhub.SentinelHubRequest')
+    @patch('sentinelhub.SentinelHubCatalog')
+    def test_real_fetch_stores_catalog_scene_date(self, catalog_cls, request_cls):
+        catalog_cls.return_value.search.return_value = [{
+            'id': 'S2A_20260517',
+            'properties': {'datetime': '2026-05-17T09:12:31Z', 'cloudCover': 2.5},
+        }]
+        request_cls.return_value.get_data.return_value = [np.zeros((2, 2, 4), dtype=float)]
+        with patch.dict(os.environ, {
+            'SENTINEL_CLIENT_ID': 'test-id', 'SENTINEL_CLIENT_SECRET': 'test-secret',
+        }):
+            resp = self.client.post('/api/satellite/fetch/', {'field_id': self.field.id},
+                                    content_type='application/json')
+        self.assertEqual(resp.status_code, 201)
+        self.assertEqual(resp.json()['date'], '2026-05-17')
+        self.assertEqual(resp.json()['source'], 'model')
+        image = SatelliteImage.objects.get(pk=resp.json()['image_id'])
+        self.assertEqual(image.date, date(2026, 5, 17))

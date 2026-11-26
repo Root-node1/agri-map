@@ -41,7 +41,7 @@ run_npm_service() {
 }
 
 run_npm_service "$CLIENT_DIR" "React client" "npm run dev"
-run_npm_service "$NODE_DIR" "Node backend" "npm run start || node server.js"
+run_npm_service "$NODE_DIR" "Node backend" "npm run start"
 
 if [ -f "$DJANGO_DIR/manage.py" ]; then
   log "Starting Django backend"
@@ -59,7 +59,7 @@ if [ -f "$DJANGO_DIR/manage.py" ]; then
       source "venv/Scripts/activate"
     fi
 
-    python manage.py runserver 8002
+    python manage.py runserver 8000
   ) &
 else
   log "Skipping Django backend: no manage.py found in $DJANGO_DIR"

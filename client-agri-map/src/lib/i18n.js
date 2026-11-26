@@ -70,7 +70,7 @@ export const dictionaries = {
     acrossFields: "Across {count} fields",
 
 
-    "farm.title: "My Fields",
+    "farm.title": "My Fields",
     "farm.addField": "Add Field",
     "farm.viewField": "View",
     "farm.editField": "Edit",

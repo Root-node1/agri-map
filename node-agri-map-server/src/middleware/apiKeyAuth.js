@@ -15,7 +15,7 @@ const apiKeyAuth = async (req, res, next) => {
     const subscription = await Subscription.findOne({
       'apiKeys.key': apiKey,
       status: 'active'
-    }).populate('userId');
+    });
     
     if (!subscription) {
       throw new ApiError(401, 'Invalid API key');
@@ -34,8 +34,8 @@ const apiKeyAuth = async (req, res, next) => {
     await subscription.save();
     
     // Attach to request
-    req.userId = subscription.userId._id;
-    req.user = subscription.userId;
+    req.userId = String(subscription.userId);
+    req.user = { id: req.userId };
     req.subscription = subscription;
     req.apiKey = apiKey;
     

@@ -39,7 +39,7 @@ const CooperativeDashboard = () => {
         title={`Welcome, ${user?.firstName || 'Cooperative'}!`}
         description="Manage your cooperative's agricultural activities"
         actions={
-          <Link to="/cooperative/members/add" className="btn-primary">
+          <Link to="/cooperatives" className="btn-primary">
             <FaPlus className="mr-2" /> Add Member
           </Link>
         }
@@ -95,8 +95,8 @@ const CooperativeDashboard = () => {
           <div className="grid grid-cols-2 gap-3">
             <Link to="/fields" className="btn-secondary justify-center">View Fields</Link>
             <Link to="/finance/loans" className="btn-secondary justify-center">Apply Loan</Link>
-            <Link to="/carbon" className="btn-secondary justify-center">Carbon Credits</Link>
-            <Link to="/reports" className="btn-secondary justify-center">Generate Report</Link>
+            <Link to="/finance/carbon" className="btn-secondary justify-center">Carbon Credits</Link>
+            <Link to="/fields" className="btn-secondary justify-center">Generate Report</Link>
           </div>
         </div>
       </div>
